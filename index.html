@@ -890,10 +890,6 @@
         <div class="panel-body" id="panel-heatmap"></div>
       </section>
       <section class="panel">
-        <div class="panel-head">Cross Rates</div>
-        <div class="panel-body" id="panel-crossrates"></div>
-      </section>
-      <section class="panel">
         <div class="panel-head">Economic Calendar</div>
         <div class="panel-body panel-tall" id="panel-events"></div>
       </section>
@@ -1346,15 +1342,6 @@
 
     function mountSidePanels() {
       mountPanelWidget("panel-heatmap", "embed-widget-forex-heat-map.js", {
-        width: "100%",
-        height: "100%",
-        currencies: fxCurrencies,
-        isTransparent: true,
-        colorTheme: currentTheme,
-        locale: "en"
-      });
-
-      mountPanelWidget("panel-crossrates", "embed-widget-forex-cross-rates.js", {
         width: "100%",
         height: "100%",
         currencies: fxCurrencies,
