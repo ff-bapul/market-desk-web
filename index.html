@@ -731,8 +731,9 @@
       .app-header { padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 4px; gap: 2px 10px; }
       .app-title { font-size: 15px; }
       .app-status { gap: 10px; }
-      #setup-open, #panels-toggle, #fullscreen-toggle, #setup-close, .btn-word { display: none; }
-      #theme-toggle { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 15px; }
+      #setup-open, #panels-toggle, #setup-close, .btn-word { display: none; }
+      #theme-toggle, #fullscreen-toggle { width: 36px; height: 36px; padding: 0; border-radius: 50%; font-size: 16px; }
+      .clock-group { flex-direction: column; align-items: flex-end; gap: 1px; font-size: 11px; }
 
       .app-header { flex-wrap: wrap; }
       .app-status { margin-left: auto; }
@@ -1600,6 +1601,7 @@
     });
     document.addEventListener("fullscreenchange", () => {
       fullscreenToggle.innerHTML = `⛶<span class="btn-word"> ${document.fullscreenElement ? "Exit Fullscreen" : "Fullscreen"}</span>`;
+      fullscreenToggle.classList.toggle("active", Boolean(document.fullscreenElement));
     });
 
     buildCells(activeLayout, currentPage);
