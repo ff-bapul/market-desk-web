@@ -598,6 +598,39 @@
       display: none;
     }
 
+    /* Sits over a chart while TradingView loads it; see-through, so it never hides candles */
+    .chart-loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+
+    .chart-loading::before {
+      content: "";
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--border);
+      border-top-color: #6366f1;
+      border-radius: 50%;
+      animation: chart-spin 0.9s linear infinite;
+    }
+
+    @keyframes chart-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .chart-inner-wrap,
+    .setup-chart {
+      position: relative;
+    }
+
     .chart-error {
       height: 100%;
       display: flex;
@@ -633,52 +666,177 @@
       .sessions { display: none; }
     }
 
-    @media (max-width: 1100px) {
-      .app-header { flex-wrap: wrap; gap: 8px 12px; }
-      .app-header .header-rules { order: 3; flex: 1 0 100%; }
-      .app-status { margin-left: auto; }
-      .time-tab { padding: 8px 6px; }
+    /* Tablets and smaller: one slim header row, with the rules taking turns */
+    @media (max-width: 1250px) {
+      .app-header { gap: 10px; padding: 5px 10px; }
+      .app-status { gap: 6px; }
+      .panels-toggle { min-height: 32px; padding: 4px 10px; }
+      .btn-word { display: none; }
+      .app-header .header-rules { letter-spacing: 0.02em; }
+      .app-header .alert-icon:last-child { display: none; }
+      .header-rules span.text { display: grid; }
+      .rule-sep { display: none; }
+      .rule { grid-area: 1 / 1; text-align: center; opacity: 0; animation: rule-turn 12s linear infinite; }
+      .rule:nth-of-type(3) { animation-delay: 4s; }
+      .rule:nth-of-type(5) { animation-delay: 8s; }
+      .layout-bar { padding: 4px 10px; gap: 6px; }
+      .time-tab { padding: 6px; }
     }
 
-    /* Phones: controls on their own rows, charts full width and scrollable */
-    @media (max-width: 760px) {
-      .app-header { padding: 8px 10px; }
-      .app-status { flex: 1 0 100%; margin-left: 0; flex-wrap: wrap; gap: 6px; }
-      .app-status .panels-toggle { flex: 1 1 auto; min-height: 36px; padding: 5px 8px; }
-      .clock-group { flex: 1 0 100%; justify-content: center; }
-      .header-rules { font-size: 10px; letter-spacing: 0.02em; }
-      .header-rules span.text { white-space: normal; text-align: center; }
-      .top-bar { flex-direction: column; }
-      .layout-bar, .timebar { flex: 0 0 auto; width: 100%; min-width: 0; }
-      .layout-bar { border-right: none; gap: 6px; padding: 6px 10px; }
-      .layout-bar .label { display: none; }
-      .pager-word { display: none; }
-      .layout-btn { min-height: 34px; padding: 6px 11px; }
-      .pager-btn { width: 34px; height: 34px; }
-      .time-tab { min-height: 38px; }
-      .asset-select, .time-select, .expand-btn { min-height: 34px; font-size: 13px; }
-      .expand-btn { flex-basis: 36px; }
-      .dashboard-wrapper { overflow-y: auto; }
-      .cards { grid-template-columns: 1fr !important; grid-template-rows: none !important; grid-auto-rows: minmax(320px, 1fr); }
-      .cards.with-watchlist { grid-auto-rows: auto; grid-template-rows: minmax(300px, 3fr) minmax(200px, 2fr) !important; }
-      .cards.focused { grid-template-rows: 1fr !important; }
-      .side-panels.open { position: fixed; inset: 0; z-index: 40; width: 100%; }
-      .setup-bar { flex-wrap: wrap; }
-      .setup-bar .header-rules { order: 3; flex: 1 0 100%; }
-      .setup-asset { flex: 1; }
-      .setup-grid { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
-    }
-
-    .panels-close {
+    .phone-nav,
+    .phone-watchlist {
       display: none;
     }
 
-    @media (max-width: 760px) {
-      .panels-close { display: block; margin: 8px; min-height: 40px; flex-shrink: 0; }
+    .symbol-strip {
+      display: flex;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .symbol-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .symbol-chip {
+      appearance: none;
+      flex-shrink: 0;
+      min-height: 34px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 17px;
+      background: var(--input-bg);
+      color: var(--text-dim);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .symbol-chip.active {
+      background: #6366f1;
+      border-color: #6366f1;
+      color: #f8fafc;
+    }
+
+    /* Phones, upright or sideways: one screen, no page scrolling, menu at the
+       bottom. The same query is PHONE in the script below. */
+    @media (max-width: 760px), (max-height: 500px) {
+      :root { --nav-h: calc(54px + env(safe-area-inset-bottom, 0px)); }
+      button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+      .app-header { padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 4px; gap: 2px 10px; }
+      .app-title { font-size: 15px; }
+      .app-status { gap: 10px; }
+      #setup-open, #panels-toggle, #fullscreen-toggle, #setup-close, .btn-word { display: none; }
+      #theme-toggle { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 15px; }
+
+      .app-header { flex-wrap: wrap; }
+      .app-status { margin-left: auto; }
+      .app-header .header-rules { order: 3; flex: 1 0 100%; }
+      .header-rules { font-size: 11px; height: 20px; }
+      .header-rules .alert-icon { font-size: 11px; }
+
+      .top-bar { flex-wrap: wrap; align-items: center; background: var(--bg-1); padding: 0 8px; }
+      .layout-bar { display: contents; }
+      .layout-bar .label, .sessions { display: none; }
+      .layout-btn { width: 32px; height: 30px; padding: 0; border-radius: 0; }
+      .layout-btn.first { border-radius: 8px 0 0 8px; }
+      .layout-btn.last { border-radius: 0 8px 8px 0; border-left: none; margin-right: 6px; }
+      .timebar { order: 1; flex: 1 1 0; width: auto; min-width: 0; padding: 0; }
+      .time-tab { min-height: 42px; padding: 0 6px; font-size: 13px; }
+      .pager { flex: 1 0 100%; margin: 0; padding: 0 0 6px; gap: 8px; }
+      .one-chart .pager { display: none; }
+      .pager-btn { width: 44px; height: 30px; }
+      #reset-charts { margin-right: auto; }
+
+      .card-controls { padding: 5px 8px; gap: 6px; }
+      /* 16px stops iPhones zooming in when a list is opened */
+      .asset-select, .time-select { min-height: 34px; margin: 0; font-size: 16px; }
+      .time-select { flex-basis: 76px; }
+      .expand-btn { flex-basis: 38px; min-height: 34px; margin: 0; }
+      .cards { grid-template-columns: 1fr !important; grid-template-rows: none !important; grid-auto-rows: minmax(0, 1fr); }
+
+      .phone-nav {
+        display: flex;
+        flex-shrink: 0;
+        height: var(--nav-h);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        background: var(--bg-0);
+        border-top: 1px solid var(--border);
+        z-index: 60;
+      }
+
+      .phone-nav button {
+        appearance: none;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        background: none;
+        border: none;
+        color: var(--text-dim);
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .phone-nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .phone-nav button.active { color: #818cf8; }
+      :root[data-theme="light"] .phone-nav button.active { color: #4f46e5; }
+
+      .phone-watchlist.open,
+      .side-panels.open {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        inset: 0 0 var(--nav-h) 0;
+        z-index: 40;
+        width: 100%;
+        padding-top: env(safe-area-inset-top, 0px);
+        border: none;
+        background: var(--bg-0);
+      }
+
+      .panel { flex-shrink: 0; }
+      .panel-head, .watchlist-head { padding: 10px 12px; font-size: 12px; }
+      .panel-body { height: 330px; }
+
+      .setup-view { bottom: var(--nav-h); padding-top: env(safe-area-inset-top, 0px); }
+      .setup-bar { flex-wrap: wrap; gap: 4px 10px; }
+      .setup-bar .header-rules { order: 3; flex: 1 0 100%; }
+      .setup-asset { flex: 1; }
+      .setup-grid { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+      .setup-grid .panel-head { padding: 6px 12px; font-size: 11px; }
+    }
+
+    @keyframes rule-turn {
+      0%, 31% { opacity: 1; }
+      34%, 97% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+
+    /* Phone held sideways: give the height to the chart */
+    @media (max-height: 500px) {
+      :root { --nav-h: calc(38px + env(safe-area-inset-bottom, 0px)); }
+      .app-header, .setup-bar .header-rules { display: none; }
+      .time-tab { min-height: 34px; }
+      .phone-nav button { flex-direction: row; gap: 6px; }
+      .phone-nav svg { width: 17px; height: 17px; }
+      .cards:not(.focused) { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+      .top-bar { flex-wrap: nowrap; }
+      .pager { order: 2; flex: 0 0 auto; padding: 0 0 0 8px; }
+      .setup-grid { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .alert-icon { animation: none; }
+      .alert-icon, .rule { animation: none; }
+      .rule:first-of-type { opacity: 1; }
     }
   </style>
 </head>
@@ -689,14 +847,14 @@
     <div class="app-title">Market <span>Desk</span></div>
     <div class="header-rules">
       <span class="alert-icon" aria-hidden="true">🚨</span>
-      <span class="text">No Confirmation, No Trade · Protect Your Capital · Follow Your Rules</span>
+      <span class="text"><span class="rule">No Confirmation, No Trade</span><span class="rule-sep"> · </span><span class="rule">Protect Your Capital</span><span class="rule-sep"> · </span><span class="rule">Follow Your Rules</span></span>
       <span class="alert-icon" aria-hidden="true">🚨</span>
     </div>
     <div class="app-status">
       <button class="panels-toggle" id="setup-open" title="Shortcut: S">Trading Setup</button>
       <button class="panels-toggle" id="panels-toggle" title="Shortcut: P">Panels</button>
       <button class="panels-toggle" id="theme-toggle" title="Shortcut: T">🌙 Dark</button>
-      <button class="panels-toggle" id="fullscreen-toggle" title="Shortcut: F">⛶ Fullscreen</button>
+      <button class="panels-toggle" id="fullscreen-toggle" aria-label="Fullscreen" title="Shortcut: F">⛶<span class="btn-word"> Fullscreen</span></button>
       <span class="clock-group">
         <span class="local-clock" id="local-clock" title="Your local time"></span>
         <span id="utc-clock" title="The charts use UTC">--:--:-- UTC</span>
@@ -727,7 +885,6 @@
     </div>
 
     <aside class="side-panels" id="side-panels">
-      <button class="panels-toggle panels-close" id="panels-close">Close panels</button>
       <section class="panel">
         <div class="panel-head">Currency Strength</div>
         <div class="panel-body" id="panel-heatmap"></div>
@@ -748,7 +905,7 @@
       <span class="setup-title">Trading Setup</span>
       <div class="header-rules">
         <span class="alert-icon" aria-hidden="true">🚨</span>
-        <span class="text">No Confirmation, No Trade · Protect Your Capital · Follow Your Rules</span>
+        <span class="text"><span class="rule">No Confirmation, No Trade</span><span class="rule-sep"> · </span><span class="rule">Protect Your Capital</span><span class="rule-sep"> · </span><span class="rule">Follow Your Rules</span></span>
         <span class="alert-icon" aria-hidden="true">🚨</span>
       </div>
       <select class="asset-select setup-asset" id="setup-asset"></select>
@@ -765,6 +922,18 @@
       </section>
     </div>
   </div>
+
+  <section class="phone-watchlist" id="phone-watchlist">
+    <div class="watchlist-head">Watchlist · Daily %</div>
+    <div class="watchlist-mount" id="phone-watchlist-mount"></div>
+  </section>
+
+  <nav class="phone-nav" id="phone-nav" aria-label="Views">
+    <button data-view="charts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v3m0 8v4M17 5v4m0 7v3"/><rect x="4.5" y="7" width="5" height="8" rx="1"/><rect x="14.5" y="9" width="5" height="7" rx="1"/></svg>Charts</button>
+    <button data-view="watchlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Watchlist</button>
+    <button data-view="setup"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>Setup</button>
+    <button data-view="panels"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/></svg>FX &amp; News</button>
+  </nav>
 
   <script src="https://s3.tradingview.com/tv.js"></script>
 
@@ -848,9 +1017,11 @@
       { total: 8, cols: 4, rows: 2 }
     ];
 
-    // 4 charts by default, 1 on a phone
-    const isPhone = window.matchMedia("(max-width: 760px)").matches;
-    let activeLayout = layouts.find(l => l.total === saved.layout) || layouts[isPhone ? 0 : 2];
+    // Phones show 1 or 2 charts: more would need scrolling, and the charts
+    // capture the finger. Phones start with 2, tablets and computers with 2 x 2.
+    const PHONE = window.matchMedia("(max-width: 760px), (max-height: 500px)");
+    const availableLayouts = () => PHONE.matches ? layouts.slice(0, 2) : layouts;
+    let activeLayout = availableLayouts().find(l => l.total === saved.layout) || layouts[PHONE.matches ? 1 : 2];
     let activeInterval = intervals.some(tf => tf.value === saved.interval) ? saved.interval : "15";
     let currentPage = Math.min(Math.max(0, Math.trunc(Number(saved.page)) || 0), totalPages(activeLayout) - 1);
 
@@ -923,9 +1094,10 @@
 
     function renderLayoutBar() {
       layoutBar.querySelectorAll(".layout-btn").forEach(b => b.remove());
-      layouts.forEach(layout => {
+      availableLayouts().forEach((layout, i, all) => {
         const btn = document.createElement("button");
-        btn.className = "layout-btn" + (layout.total === activeLayout.total ? " active" : "");
+        btn.className = "layout-btn" + (layout.total === activeLayout.total ? " active" : "")
+          + (i === 0 ? " first" : "") + (i === all.length - 1 ? " last" : "");
         btn.textContent = layout.total;
         btn.title = `Show ${layout.total} chart${layout.total > 1 ? "s" : ""} (shortcut: ${layout.total})`;
         btn.setAttribute("aria-pressed", layout.total === activeLayout.total);
@@ -965,6 +1137,18 @@
       return false;
     }
 
+    function showLoading(el) {
+      const note = document.createElement("div");
+      note.className = "chart-loading";
+      note.setAttribute("role", "status");
+      note.textContent = "Loading chart…";
+      el.appendChild(note);
+      const frame = el.querySelector("iframe");
+      // The candles are drawn a little after the frame itself has loaded
+      if (frame) frame.addEventListener("load", () => setTimeout(() => note.remove(), 3000), { once: true });
+      setTimeout(() => note.remove(), 30000);
+    }
+
     function mountChart(chartEl, symbol, interval) {
       if (!chartsAvailable(chartEl)) return;
       const containerId = "tv-" + Math.random().toString(36).slice(2) + "-" + Date.now();
@@ -982,7 +1166,7 @@
         enable_publishing: false,
         allow_symbol_change: true,
         hide_legend: true,
-        hide_side_toolbar: activeLayout.total > 2 || window.innerWidth <= 760,
+        hide_side_toolbar: activeLayout.total > 2 || PHONE.matches,
         hide_top_toolbar: true,
         show_popup_button: true,
         popup_width: "1000",
@@ -1004,6 +1188,7 @@
           "mainSeriesProperties.candleStyle.wickDownColor": "#f23645"
         }
       });
+      showLoading(chartEl);
     }
 
     function mountWatchlist(mountEl) {
@@ -1029,12 +1214,41 @@
       mountEl.appendChild(script);
     }
 
+    // Phone, one chart: tap a market to switch to it
+    function renderChips(strip, cell, chartEl) {
+      assetOptions.forEach(a => {
+        const chip = document.createElement("button");
+        chip.className = "symbol-chip";
+        chip.textContent = `${a.icon} ${a.label}`;
+        chip.addEventListener("click", () => {
+          if (cell.symbol === a.symbol) return;
+          cell.symbol = a.symbol;
+          saveCells();
+          markActive();
+          mountChart(chartEl, cell.symbol, cell.interval);
+        });
+        strip.appendChild(chip);
+      });
+
+      function markActive() {
+        [...strip.children].forEach((chip, i) => {
+          const on = assetOptions[i].symbol === cell.symbol;
+          chip.classList.toggle("active", on);
+          chip.setAttribute("aria-pressed", on);
+          if (on) strip.scrollLeft = chip.offsetLeft - strip.offsetLeft - (strip.clientWidth - chip.offsetWidth) / 2;
+        });
+      }
+      markActive();
+    }
+
     function renderCharts() {
       container.innerHTML = "";
       container.classList.remove("focused");
       const rows = Math.max(1, Math.ceil(cells.length / activeLayout.cols));
-      const showWatchlist = activeLayout.total === 1;
-      container.classList.toggle("with-watchlist", showWatchlist);
+      const oneChart = activeLayout.total === 1;
+      const showWatchlist = oneChart && !PHONE.matches; // phones have a Watchlist view
+      const showChips = oneChart && PHONE.matches;
+      document.body.classList.toggle("one-chart", oneChart);
       container.style.gridTemplateColumns = showWatchlist
         ? "1fr 300px"
         : `repeat(${activeLayout.cols}, 1fr)`;
@@ -1046,11 +1260,14 @@
       cells.forEach(cell => {
         const article = document.createElement("article");
         article.className = "card";
-        article.innerHTML = `
+        article.innerHTML = showChips ? `
+          <div class="card-controls"><div class="symbol-strip" role="group" aria-label="Market"></div></div>
+          <div class="chart-inner-wrap"></div>
+        ` : `
           <div class="card-controls">
             <select class="asset-select" aria-label="Market">${optionsHtml}</select>
             <select class="time-select" aria-label="Timeframe">${timeOptionsHtml}</select>
-            ${showWatchlist ? "" : `<button class="expand-btn" title="Enlarge this chart" aria-label="Enlarge this chart">⤢</button>`}
+            ${oneChart ? "" : `<button class="expand-btn" title="Enlarge this chart" aria-label="Enlarge this chart">⤢</button>`}
           </div>
           <div class="chart-inner-wrap"></div>
         `;
@@ -1060,6 +1277,11 @@
         const assetSelect = article.querySelector(".asset-select");
         const timeSelect = article.querySelector(".time-select");
         const chartEl = article.querySelector(".chart-inner-wrap");
+        if (showChips) {
+          renderChips(article.querySelector(".symbol-strip"), cell, chartEl);
+          mountChart(chartEl, cell.symbol, cell.interval);
+          return;
+        }
         assetSelect.value = cell.symbol;
         timeSelect.value = cell.interval;
 
@@ -1158,7 +1380,7 @@
     let panelsMounted = false;
     function setPanels(open) {
       panelsOpen = open;
-      save({ panels: open });
+      if (!PHONE.matches) save({ panels: open });
       sidePanels.classList.toggle("open", panelsOpen);
       panelsToggle.classList.toggle("active", panelsOpen);
       if (panelsOpen && !panelsMounted) {
@@ -1167,7 +1389,6 @@
       }
     }
     panelsToggle.addEventListener("click", () => setPanels(!panelsOpen));
-    document.getElementById("panels-close").addEventListener("click", () => setPanels(false));
 
     // Trading setup — two fixed charts, same indicators on both:
     // 50 EMA and 200 EMA
@@ -1218,6 +1439,7 @@
           "mainSeriesProperties.candleStyle.wickDownColor": "#f23645"
         }
       });
+      showLoading(el);
     }
 
     function renderSetup() {
@@ -1235,7 +1457,52 @@
 
     function closeSetup() {
       setupView.classList.remove("open");
+      markPhoneView();
     }
+
+    // Phone menu: one view at a time
+    const phoneNav = document.getElementById("phone-nav");
+    const phoneWatchlist = document.getElementById("phone-watchlist");
+    let watchlistMounted = false;
+
+    function mountPhoneWatchlist() {
+      watchlistMounted = true;
+      mountWatchlist(document.getElementById("phone-watchlist-mount"));
+    }
+
+    function markPhoneView() {
+      const view = setupView.classList.contains("open") ? "setup"
+        : phoneWatchlist.classList.contains("open") ? "watchlist"
+        : panelsOpen ? "panels" : "charts";
+      phoneNav.querySelectorAll("button").forEach(b => {
+        const on = b.dataset.view === view;
+        b.classList.toggle("active", on);
+        if (on) b.setAttribute("aria-current", "page");
+        else b.removeAttribute("aria-current");
+      });
+    }
+
+    function showPhoneView(view) {
+      phoneWatchlist.classList.toggle("open", view === "watchlist");
+      if (view === "watchlist" && !watchlistMounted) mountPhoneWatchlist();
+      setPanels(view === "panels");
+      if (view !== "setup") closeSetup();
+      else if (!setupView.classList.contains("open")) openSetup();
+      markPhoneView();
+    }
+
+    phoneNav.addEventListener("click", e => {
+      const btn = e.target.closest("button");
+      if (btn) showPhoneView(btn.dataset.view);
+    });
+    markPhoneView();
+
+    // Moving between phone and computer size, such as resizing the window
+    PHONE.addEventListener("change", () => {
+      showPhoneView("charts");
+      const layout = availableLayouts().find(l => l.total === activeLayout.total);
+      showScreen(layout || layouts[1], layout ? currentPage : 0);
+    });
 
     setupAssetSelect.innerHTML = assetOptions.map(a => `<option value="${a.symbol}">${a.icon} ${a.label}</option>`).join("");
     setupAssetSelect.value = setupAsset;
@@ -1258,7 +1525,7 @@
       if (e.target.closest && e.target.closest("select, input, textarea")) return;
       if (setupView.classList.contains("open")) return;
 
-      const layout = layouts.find(l => String(l.total) === e.key);
+      const layout = availableLayouts().find(l => String(l.total) === e.key);
       if (layout) {
         if (layout !== activeLayout) showScreen(layout, 0);
         return;
@@ -1311,7 +1578,9 @@
 
     const themeToggle = document.getElementById("theme-toggle");
     function showThemeName() {
-      themeToggle.textContent = currentTheme === "dark" ? "🌙 Dark" : "☀️ Light";
+      const [icon, name] = currentTheme === "dark" ? ["🌙", "Dark"] : ["☀️", "Light"];
+      themeToggle.innerHTML = `${icon}<span class="btn-word"> ${name}</span>`;
+      themeToggle.setAttribute("aria-label", `Theme: ${name}`);
     }
     showThemeName();
 
@@ -1325,6 +1594,7 @@
       // re-themes — the widgets can't change theme without being recreated
       renderCharts();
       if (panelsMounted) mountSidePanels();
+      if (watchlistMounted) mountPhoneWatchlist();
       if (setupView.classList.contains("open")) renderSetup();
     }
     themeToggle.addEventListener("click", () => setTheme(currentTheme === "dark" ? "light" : "dark"));
@@ -1342,7 +1612,7 @@
       }
     });
     document.addEventListener("fullscreenchange", () => {
-      fullscreenToggle.textContent = document.fullscreenElement ? "⛶ Exit Fullscreen" : "⛶ Fullscreen";
+      fullscreenToggle.innerHTML = `⛶<span class="btn-word"> ${document.fullscreenElement ? "Exit Fullscreen" : "Fullscreen"}</span>`;
     });
 
     buildCells(activeLayout, currentPage);
@@ -1350,7 +1620,7 @@
     renderTimebar();
     renderPager();
     renderCharts();
-    if (saved.panels && !isPhone) setPanels(true);
+    if (saved.panels && !PHONE.matches) setPanels(true);
   </script>
 
 </body>
