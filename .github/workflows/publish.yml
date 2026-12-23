@@ -1,0 +1,68 @@
+name: Check and publish
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # adds a "Run workflow" button
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check the page
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      source: ${{ steps.source.outputs.source }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check index.html
+        run: node .github/scripts/check.mjs
+
+      # "workflow" when Settings > Pages > Source is "GitHub Actions".
+      # Otherwise GitHub publishes the branch itself, and this workflow only checks.
+      - name: See how the site is published
+        id: source
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+          if [ "$source" != workflow ]; then
+            echo "::notice::Check passed. To publish only pages that pass, set Settings > Pages > Source to GitHub Actions."
+          fi
+
+      - name: Collect the website files
+        if: steps.source.outputs.source == 'workflow'
+        run: mkdir _site && cp index.html _site/
+
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.source.outputs.source == 'workflow'
+        with:
+          path: _site
+
+  publish:
+    name: Publish the website
+    needs: check
+    if: needs.check.outputs.source == 'workflow' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
