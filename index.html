@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Market Desk" />
+  <title>Trading Dashboard — All Charts</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --body-bg: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      --text: #e2e8f0;
+      --text-dim: #94a3b8;
+      --bg-0: #0b1120;
+      --bg-1: #131722;
+      --bg-2: #0f172a;
+      --border: rgba(255, 255, 255, 0.08);
+      --input-bg: #1e293b;
+      --gap: rgba(255, 255, 255, 0.06);
+      color-scheme: dark;
+    }
+
+    :root[data-theme="light"] {
+      --body-bg: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+      --text: #0f172a;
+      --text-dim: #64748b;
+      --bg-0: #f8fafc;
+      --bg-1: #ffffff;
+      --bg-2: #eef2f7;
+      --border: rgba(15, 23, 42, 0.12);
+      --input-bg: #e8edf3;
+      --gap: rgba(15, 23, 42, 0.08);
+      color-scheme: light;
+    }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--body-bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top controls row — layout picker and timeframe selector, 50/50 */
+    .top-bar {
+      display: flex;
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .layout-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 50%;
+      width: 50%;
+      min-width: 0;
+      background: var(--bg-1);
+      border-right: 1px solid var(--border);
+      padding: 8px 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .layout-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .layout-bar .label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .layout-btn {
+      appearance: none;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .layout-btn.active {
+      color: #f8fafc;
+      background: #6366f1;
+      border-color: #6366f1;
+    }
+
+    /* Screen pager — pages through assets that don't fit on screen 1 */
+    .pager {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      padding-left: 8px;
+      flex-shrink: 0;
+      order: 2;
+    }
+
+    .pager-btn {
+      appearance: none;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .pager-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .pager-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    /* Timeframe navbar */
+    .timebar {
+      display: flex;
+      flex: 0 0 50%;
+      width: 50%;
+      min-width: 0;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      background: var(--bg-1);
+      padding: env(safe-area-inset-top, 0) 4px 0 4px;
+    }
+
+    .timebar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .time-tab {
+      flex: 1 0 auto;
+      appearance: none;
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 8px 10px;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s ease, border-color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .time-tab:hover {
+      color: var(--text);
+    }
+
+    .time-tab.active {
+      color: var(--text);
+      border-bottom-color: #6366f1;
+    }
+
+    .dashboard-wrapper {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+    }
+
+    /* Grid — shape depends on the active layout (1 / 2 / 4 / 6 / 8 charts) */
+    .cards {
+      display: grid;
+      width: 100%;
+      height: 100%;
+      gap: 1px;
+      background: var(--gap);
+    }
+
+    .card {
+      background: var(--bg-1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .card-controls {
+      display: flex;
+      flex-shrink: 0;
+      padding: 3px;
+      background: var(--bg-2);
+    }
+
+    .asset-select {
+      flex: 1;
+      appearance: none;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 11.5px;
+      padding: 4px 6px;
+      border-radius: 5px;
+      cursor: pointer;
+      min-width: 0;
+    }
+
+    .time-select {
+      appearance: none;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 11.5px;
+      padding: 4px 6px;
+      border-radius: 5px;
+      cursor: pointer;
+      flex: 0 0 64px;
+      margin-left: 3px;
+    }
+
+    .asset-select:focus,
+    .time-select:focus {
+      outline: 1px solid #6366f1;
+    }
+
+    .watchlist-card {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .watchlist-head {
+      flex-shrink: 0;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      background: var(--bg-2);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .watchlist-mount {
+      flex: 1;
+      min-height: 0;
+    }
+
+    .chart-inner-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+
+    .tradingview-widget-container {
+      width: 100%;
+      height: 100%;
+    }
+
+    .tradingview-widget-container > div {
+      width: 100% !important;
+      height: 100% !important;
+    }
+      .app-header {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      gap: 16px;
+      padding: 8px 14px;
+      background: var(--bg-0);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-rules {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #f23645;
+      text-shadow: 0 0 10px rgba(242, 54, 69, 0.4);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .header-rules span.text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .alert-icon {
+      flex-shrink: 0;
+      font-size: 14px;
+      animation: alert-blink 1.2s ease-in-out infinite;
+    }
+
+    @keyframes alert-blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.15; }
+    }
+
+    .app-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .app-title span {
+      color: #6366f1;
+    }
+
+    .app-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #089981;
+      box-shadow: 0 0 6px #089981;
+    }
+
+    .panels-toggle {
+      appearance: none;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 11.5px;
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-right: 6px;
+    }
+
+    .panels-toggle.active {
+      background: #6366f1;
+      border-color: #6366f1;
+      color: #f8fafc;
+    }
+
+    .app-body {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+
+    .main-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .side-panels {
+      display: none;
+      width: 360px;
+      flex-shrink: 0;
+      flex-direction: column;
+      overflow-y: auto;
+      border-left: 1px solid var(--border);
+      background: var(--bg-0);
+    }
+
+    .side-panels.open {
+      display: flex;
+    }
+
+    .panel {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-head {
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      background: var(--bg-2);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .panel-body {
+      height: 260px;
+    }
+
+    .panel-body.panel-tall {
+      height: 460px;
+    }
+
+    .panel-body .tradingview-widget-container__widget {
+      width: 100%;
+      height: 100%;
+    }
+
+    .setup-view {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      flex-direction: column;
+      background: var(--bg-0);
+    }
+
+    .setup-view.open {
+      display: flex;
+    }
+
+    .setup-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      padding: 8px 12px;
+      background: var(--bg-1);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .setup-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .setup-asset {
+      flex: 0 0 200px;
+    }
+
+    .setup-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr;
+      gap: 1px;
+      background: var(--gap);
+      min-height: 0;
+    }
+
+    .setup-cell {
+      background: var(--bg-1);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .setup-chart {
+      flex: 1;
+      min-height: 0;
+    }
+
+    .setup-chart .tradingview-widget-container {
+      width: 100%;
+      height: 100%;
+    }
+
+    .setup-chart .tradingview-widget-container > div {
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    button:hover:not(:disabled):not(.active):not(.time-tab) {
+      border-color: #6366f1;
+    }
+
+    button:focus-visible,
+    select:focus-visible {
+      outline: 2px solid #6366f1;
+      outline-offset: -2px;
+    }
+
+    .app-status,
+    .app-title {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .panels-toggle {
+      margin-right: 0;
+    }
+
+    .clock-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .local-clock {
+      color: var(--text);
+    }
+
+    /* Forex sessions — green dot when that market is in its trading hours */
+    .sessions {
+      display: flex;
+      gap: 10px;
+      order: 1;
+      margin-left: 10px;
+      flex-shrink: 0;
+    }
+
+    .session {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    .session::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      border: 1px solid var(--text-dim);
+    }
+
+    .session.open {
+      color: var(--text);
+    }
+
+    .session.open::before {
+      background: #089981;
+      border-color: #089981;
+    }
+
+    .expand-btn {
+      appearance: none;
+      flex: 0 0 28px;
+      margin-left: 3px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    /* One chart enlarged; the others stay loaded behind it */
+    .cards.focused {
+      grid-template-columns: 1fr !important;
+      grid-template-rows: 1fr !important;
+    }
+
+    .cards.focused .card:not(.is-focused) {
+      display: none;
+    }
+
+    .chart-error {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+
+    .ema-key {
+      margin-left: 10px;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    /* Let the left side take the room its controls need */
+    .layout-bar { flex: 0 0 auto; width: auto; min-width: 50%; }
+    .timebar { flex: 1 1 0; width: auto; }
+
+    /* Without this, dark mode puts a white background behind the
+       see-through TradingView widgets (watchlist and side panels) */
+    iframe { color-scheme: normal; }
+
+    /* The empty placeholder pushed each side panel's widget into the box below */
+    .panel-body .tradingview-widget-container__widget:empty { display: none; }
+
+    @media (max-width: 1320px) {
+      .sessions { display: none; }
+    }
+
+    @media (max-width: 1100px) {
+      .app-header { flex-wrap: wrap; gap: 8px 12px; }
+      .app-header .header-rules { order: 3; flex: 1 0 100%; }
+      .app-status { margin-left: auto; }
+      .time-tab { padding: 8px 6px; }
+    }
+
+    /* Phones: controls on their own rows, charts full width and scrollable */
+    @media (max-width: 760px) {
+      .app-header { padding: 8px 10px; }
+      .app-status { flex: 1 0 100%; margin-left: 0; flex-wrap: wrap; gap: 6px; }
+      .app-status .panels-toggle { flex: 1 1 auto; min-height: 36px; padding: 5px 8px; }
+      .clock-group { flex: 1 0 100%; justify-content: center; }
+      .header-rules { font-size: 10px; letter-spacing: 0.02em; }
+      .header-rules span.text { white-space: normal; text-align: center; }
+      .top-bar { flex-direction: column; }
+      .layout-bar, .timebar { flex: 0 0 auto; width: 100%; min-width: 0; }
+      .layout-bar { border-right: none; gap: 6px; padding: 6px 10px; }
+      .layout-bar .label { display: none; }
+      .pager-word { display: none; }
+      .layout-btn { min-height: 34px; padding: 6px 11px; }
+      .pager-btn { width: 34px; height: 34px; }
+      .time-tab { min-height: 38px; }
+      .asset-select, .time-select, .expand-btn { min-height: 34px; font-size: 13px; }
+      .expand-btn { flex-basis: 36px; }
+      .dashboard-wrapper { overflow-y: auto; }
+      .cards { grid-template-columns: 1fr !important; grid-template-rows: none !important; grid-auto-rows: minmax(320px, 1fr); }
+      .cards.with-watchlist { grid-auto-rows: auto; grid-template-rows: minmax(300px, 3fr) minmax(200px, 2fr) !important; }
+      .cards.focused { grid-template-rows: 1fr !important; }
+      .side-panels.open { position: fixed; inset: 0; z-index: 40; width: 100%; }
+      .setup-bar { flex-wrap: wrap; }
+      .setup-bar .header-rules { order: 3; flex: 1 0 100%; }
+      .setup-asset { flex: 1; }
+      .setup-grid { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+    }
+
+    .panels-close {
+      display: none;
+    }
+
+    @media (max-width: 760px) {
+      .panels-close { display: block; margin: 8px; min-height: 40px; flex-shrink: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .alert-icon { animation: none; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="app-header">
+    <div class="app-title">Market <span>Desk</span></div>
+    <div class="header-rules">
+      <span class="alert-icon" aria-hidden="true">🚨</span>
+      <span class="text">No Confirmation, No Trade · Protect Your Capital · Follow Your Rules</span>
+      <span class="alert-icon" aria-hidden="true">🚨</span>
+    </div>
+    <div class="app-status">
+      <button class="panels-toggle" id="setup-open" title="Shortcut: S">Trading Setup</button>
+      <button class="panels-toggle" id="panels-toggle" title="Shortcut: P">Panels</button>
+      <button class="panels-toggle" id="theme-toggle" title="Shortcut: T">🌙 Dark</button>
+      <button class="panels-toggle" id="fullscreen-toggle" title="Shortcut: F">⛶ Fullscreen</button>
+      <span class="clock-group">
+        <span class="local-clock" id="local-clock" title="Your local time"></span>
+        <span id="utc-clock" title="The charts use UTC">--:--:-- UTC</span>
+      </span>
+    </div>
+  </header>
+
+  <div class="app-body">
+    <div class="main-col">
+      <div class="top-bar">
+        <div class="layout-bar" id="layout-bar">
+          <span class="label">Layout</span>
+          <div class="sessions" id="sessions" title="Usual weekday trading hours; public holidays are not included"></div>
+          <div class="pager" id="pager">
+            <button class="pager-btn" id="reset-charts" title="Put the original charts back" aria-label="Reset charts">↺</button>
+            <button class="pager-btn" id="pager-prev" aria-label="Previous screen" title="Shortcut: left arrow">‹</button>
+            <span class="pager-label" id="pager-label">Screen 1/1</span>
+            <button class="pager-btn" id="pager-next" aria-label="Next screen" title="Shortcut: right arrow">›</button>
+          </div>
+        </div>
+
+        <header class="timebar" id="timebar" role="tablist"></header>
+      </div>
+
+      <div class="dashboard-wrapper">
+        <main class="cards" id="charts-container"></main>
+      </div>
+    </div>
+
+    <aside class="side-panels" id="side-panels">
+      <button class="panels-toggle panels-close" id="panels-close">Close panels</button>
+      <section class="panel">
+        <div class="panel-head">Currency Strength</div>
+        <div class="panel-body" id="panel-heatmap"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">Cross Rates</div>
+        <div class="panel-body" id="panel-crossrates"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">Economic Calendar</div>
+        <div class="panel-body panel-tall" id="panel-events"></div>
+      </section>
+    </aside>
+  </div>
+
+  <div class="setup-view" id="setup-view">
+    <div class="setup-bar">
+      <span class="setup-title">Trading Setup</span>
+      <div class="header-rules">
+        <span class="alert-icon" aria-hidden="true">🚨</span>
+        <span class="text">No Confirmation, No Trade · Protect Your Capital · Follow Your Rules</span>
+        <span class="alert-icon" aria-hidden="true">🚨</span>
+      </div>
+      <select class="asset-select setup-asset" id="setup-asset"></select>
+      <button class="panels-toggle" id="setup-close">Close</button>
+    </div>
+    <div class="setup-grid">
+      <section class="setup-cell">
+        <div class="panel-head" id="setup-head-0"></div>
+        <div class="setup-chart" id="setup-chart-0"></div>
+      </section>
+      <section class="setup-cell">
+        <div class="panel-head" id="setup-head-1"></div>
+        <div class="setup-chart" id="setup-chart-1"></div>
+      </section>
+    </div>
+  </div>
+
+  <script src="https://s3.tradingview.com/tv.js"></script>
+
+  <script>
+    // Default assets
+    const defaultAssets = [
+      // { symbol: "CAPITALCOM:DXY", label: "DXY", icon: "💵" },
+      { symbol: "FOREXCOM:XAUUSD", label: "Gold", icon: "🥇" },
+      { symbol: "DJI", label: "US30", icon: "📈" },
+      { symbol: "IG:NASDAQ", label: "Nasdaq", icon: "💻" },
+      { symbol: "CRYPTO:BTCUSD", label: "BTC", icon: "₿" },
+      { symbol: "CRYPTO:ZECUSD", label: "ZEC", icon: "🪙" },
+      { symbol: "FOREXCOM:USOIL", label: "Crude Oil", icon: "🛢️" },
+    ];
+
+    // Extra pairs available in every dropdown, and used to fill slots beyond
+    // the 6 defaults (e.g. the 7th/8th chart in the 8-chart layout)
+    const extraAssets = [
+     
+      { symbol: "CAPITALCOM:DXY", label: "DXY", icon: "💵" },
+      { symbol: "FX:USDJPY", label: "USDJPY", icon: "💴" },
+      { symbol: "FX:EURUSD", label: "EURUSD", icon: "💶" },
+      { symbol: "FX:GBPUSD", label: "GBPUSD", icon: "💷" },
+      { symbol: "FX:GBPJPY", label: "GBPJPY", icon: "💷" },
+      { symbol: "FX:EURJPY", label: "EURJPY", icon: "💶" },
+      { symbol: "FX:CADJPY", label: "CADJPY", icon: "🍁" },
+      { symbol: "FX:USDCAD", label: "USDCAD", icon: "🍁" },
+      { symbol: "FX:USDCHF", label: "USDCHF", icon: "🇨🇭" },
+      { symbol: "FX:AUDUSD", label: "AUDUSD", icon: "🇦🇺" },
+      { symbol: "FX:NZDUSD", label: "NZDUSD", icon: "🇳🇿" }
+    ];
+
+    // Dropdown options list — unique symbols across both pools
+    const assetOptions = defaultAssets.concat(extraAssets)
+      .filter((a, i, arr) => arr.findIndex(b => b.symbol === a.symbol) === i);
+
+    function assetMeta(symbol) {
+      return assetOptions.find(a => a.symbol === symbol) || { symbol, label: symbol, icon: "" };
+    }
+
+    // Theme — drives both the CSS vars (via data-theme) and the TradingView
+    // widgets, which need to be rebuilt to actually change their own theme
+    const THEME_COLORS = {
+      dark: { chartBg: "#131722", tv: "dark" },
+      light: { chartBg: "#ffffff", tv: "light" }
+    };
+    // Choices are kept in this browser, so a refresh doesn't lose them
+    const STORE_KEY = "market-desk";
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem(STORE_KEY)) || {};
+    } catch (e) { /* storage unavailable: use the defaults */ }
+
+    function save(changes) {
+      Object.assign(saved, changes);
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(saved));
+      } catch (e) { /* storage unavailable: choices last until refresh */ }
+    }
+
+    let currentTheme = saved.theme === "light" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", currentTheme);
+
+    const intervals = [
+      { label: "1m", value: "1" },
+      { label: "5m", value: "5" },
+      { label: "15m", value: "15" },
+      { label: "30m", value: "30" },
+      { label: "1H", value: "60" },
+      { label: "4H", value: "240" },
+      { label: "1D", value: "D" },
+      { label: "1W", value: "W" }
+    ];
+
+    // Total charts on screen at once, each mapped to a sensible rows x cols shape
+    const layouts = [
+      { total: 1, cols: 1, rows: 1 },
+      { total: 2, cols: 2, rows: 1 },
+      { total: 4, cols: 2, rows: 2 },
+      { total: 6, cols: 3, rows: 2 },
+      { total: 8, cols: 4, rows: 2 }
+    ];
+
+    // 4 charts by default, 1 on a phone
+    const isPhone = window.matchMedia("(max-width: 760px)").matches;
+    let activeLayout = layouts.find(l => l.total === saved.layout) || layouts[isPhone ? 0 : 2];
+    let activeInterval = intervals.some(tf => tf.value === saved.interval) ? saved.interval : "15";
+    let currentPage = Math.min(Math.max(0, Math.trunc(Number(saved.page)) || 0), totalPages(activeLayout) - 1);
+
+    // Charts you changed by hand, per screen: { "4:0": [{symbol, interval}, ...] }
+    let customCells = saved.cells && typeof saved.cells === "object" ? saved.cells : {};
+    let cells = [];
+
+    function totalPages(layout) {
+      return Math.max(1, Math.ceil(assetOptions.length / layout.total));
+    }
+
+    // Screen 1 = the first `layout.total` assets (same as before), each
+    // Next click pages through the rest of assetOptions that didn't fit
+    function buildCells(layout, page) {
+      const start = page * layout.total;
+      const custom = customCells[`${layout.total}:${page}`] || [];
+      cells = assetOptions.slice(start, start + layout.total).map((a, i) => {
+        const c = custom[i] || {};
+        return {
+          symbol: assetOptions.some(o => o.symbol === c.symbol) ? c.symbol : a.symbol,
+          interval: intervals.some(tf => tf.value === c.interval) ? c.interval : activeInterval
+        };
+      });
+    }
+
+    function saveCells() {
+      customCells[`${activeLayout.total}:${currentPage}`] = cells.map(c => ({ ...c }));
+      save({ cells: customCells });
+    }
+
+    function showScreen(layout, page) {
+      activeLayout = layout;
+      currentPage = page;
+      save({ layout: layout.total, page });
+      buildCells(activeLayout, currentPage);
+      renderLayoutBar();
+      renderPager();
+      renderCharts();
+    }
+
+    const layoutBar = document.getElementById("layout-bar");
+    const timebar = document.getElementById("timebar");
+    const container = document.getElementById("charts-container");
+    const pagerLabel = document.getElementById("pager-label");
+    const pagerPrev = document.getElementById("pager-prev");
+    const pagerNext = document.getElementById("pager-next");
+
+    function renderPager() {
+      const pages = totalPages(activeLayout);
+      pagerLabel.innerHTML = `<span class="pager-word">Screen </span>${currentPage + 1}/${pages}`;
+      pagerPrev.disabled = currentPage === 0;
+      pagerNext.disabled = currentPage >= pages - 1;
+    }
+
+    pagerPrev.addEventListener("click", () => {
+      if (currentPage === 0) return;
+      showScreen(activeLayout, currentPage - 1);
+    });
+
+    pagerNext.addEventListener("click", () => {
+      if (currentPage >= totalPages(activeLayout) - 1) return;
+      showScreen(activeLayout, currentPage + 1);
+    });
+
+    document.getElementById("reset-charts").addEventListener("click", () => {
+      customCells = {};
+      save({ cells: customCells });
+      showScreen(activeLayout, currentPage);
+    });
+
+    function renderLayoutBar() {
+      layoutBar.querySelectorAll(".layout-btn").forEach(b => b.remove());
+      layouts.forEach(layout => {
+        const btn = document.createElement("button");
+        btn.className = "layout-btn" + (layout.total === activeLayout.total ? " active" : "");
+        btn.textContent = layout.total;
+        btn.title = `Show ${layout.total} chart${layout.total > 1 ? "s" : ""} (shortcut: ${layout.total})`;
+        btn.setAttribute("aria-pressed", layout.total === activeLayout.total);
+        btn.addEventListener("click", () => {
+          if (layout.total === activeLayout.total) return;
+          showScreen(layout, 0);
+        });
+        layoutBar.appendChild(btn);
+      });
+    }
+
+    function renderTimebar() {
+      timebar.innerHTML = "";
+      intervals.forEach(tf => {
+        const btn = document.createElement("button");
+        btn.className = "time-tab" + (tf.value === activeInterval ? " active" : "");
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-selected", tf.value === activeInterval ? "true" : "false");
+        btn.textContent = tf.label;
+        btn.addEventListener("click", () => {
+          activeInterval = tf.value;
+          cells.forEach(cell => { cell.interval = tf.value; });
+          Object.values(customCells).flat().forEach(cell => { cell.interval = tf.value; });
+          save({ interval: tf.value, cells: customCells });
+          renderTimebar();
+          renderCharts();
+        });
+        timebar.appendChild(btn);
+      });
+    }
+
+    // Shown instead of a chart when TradingView's script didn't load
+    function chartsAvailable(el) {
+      if (window.TradingView) return true;
+      el.innerHTML = `<div class="chart-error">Charts couldn't load. Check your internet connection.<button class="panels-toggle">Try again</button></div>`;
+      el.querySelector("button").addEventListener("click", () => location.reload());
+      return false;
+    }
+
+    function mountChart(chartEl, symbol, interval) {
+      if (!chartsAvailable(chartEl)) return;
+      const containerId = "tv-" + Math.random().toString(36).slice(2) + "-" + Date.now();
+
+      chartEl.innerHTML = `<div class="tradingview-widget-container"><div id="${containerId}"></div></div>`;
+
+      new TradingView.widget({
+        autosize: true,
+        symbol: symbol,
+        interval: interval,
+        timezone: "Etc/UTC",
+        theme: THEME_COLORS[currentTheme].tv,
+        style: "1",
+        locale: "en",
+        enable_publishing: false,
+        allow_symbol_change: true,
+        hide_legend: true,
+        hide_side_toolbar: activeLayout.total > 2 || window.innerWidth <= 760,
+        hide_top_toolbar: true,
+        show_popup_button: true,
+        popup_width: "1000",
+        popup_height: "650",
+        backgroundColor: THEME_COLORS[currentTheme].chartBg,
+        gridColor: "rgba(0,0,0,0)",
+        container_id: containerId,
+        studies: [
+          { id: "MAExp@tv-basicstudies", inputs: { length: 50 } }
+        ],
+        overrides: {
+          "paneProperties.vertGridProperties.color": "rgba(0,0,0,0)",
+          "paneProperties.horzGridProperties.color": "rgba(0,0,0,0)",
+          "mainSeriesProperties.candleStyle.upColor": "#089981",
+          "mainSeriesProperties.candleStyle.downColor": "#f23645",
+          "mainSeriesProperties.candleStyle.borderUpColor": "#089981",
+          "mainSeriesProperties.candleStyle.borderDownColor": "#f23645",
+          "mainSeriesProperties.candleStyle.wickUpColor": "#089981",
+          "mainSeriesProperties.candleStyle.wickDownColor": "#f23645"
+        }
+      });
+    }
+
+    function mountWatchlist(mountEl) {
+      mountEl.innerHTML = `<div class="tradingview-widget-container__widget"></div>`;
+      const script = document.createElement("script");
+      script.type = "text/javascript";
+      script.src = "https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js";
+      script.async = true;
+      script.textContent = JSON.stringify({
+        width: "100%",
+        height: "100%",
+        symbolsGroups: [
+          {
+            name: "Watchlist",
+            symbols: assetOptions.map(a => ({ name: a.symbol, displayName: a.label }))
+          }
+        ],
+        showSymbolLogo: true,
+        isTransparent: true,
+        colorTheme: currentTheme,
+        locale: "en"
+      });
+      mountEl.appendChild(script);
+    }
+
+    function renderCharts() {
+      container.innerHTML = "";
+      container.classList.remove("focused");
+      const rows = Math.max(1, Math.ceil(cells.length / activeLayout.cols));
+      const showWatchlist = activeLayout.total === 1;
+      container.classList.toggle("with-watchlist", showWatchlist);
+      container.style.gridTemplateColumns = showWatchlist
+        ? "1fr 300px"
+        : `repeat(${activeLayout.cols}, 1fr)`;
+      container.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+
+      const optionsHtml = assetOptions.map(a => `<option value="${a.symbol}">${a.icon} ${a.label}</option>`).join("");
+      const timeOptionsHtml = intervals.map(tf => `<option value="${tf.value}">${tf.label}</option>`).join("");
+
+      cells.forEach(cell => {
+        const article = document.createElement("article");
+        article.className = "card";
+        article.innerHTML = `
+          <div class="card-controls">
+            <select class="asset-select" aria-label="Market">${optionsHtml}</select>
+            <select class="time-select" aria-label="Timeframe">${timeOptionsHtml}</select>
+            ${showWatchlist ? "" : `<button class="expand-btn" title="Enlarge this chart" aria-label="Enlarge this chart">⤢</button>`}
+          </div>
+          <div class="chart-inner-wrap"></div>
+        `;
+
+        container.appendChild(article);
+
+        const assetSelect = article.querySelector(".asset-select");
+        const timeSelect = article.querySelector(".time-select");
+        const chartEl = article.querySelector(".chart-inner-wrap");
+        assetSelect.value = cell.symbol;
+        timeSelect.value = cell.interval;
+
+        assetSelect.addEventListener("change", () => {
+          cell.symbol = assetSelect.value;
+          saveCells();
+          mountChart(chartEl, cell.symbol, cell.interval);
+        });
+
+        timeSelect.addEventListener("change", () => {
+          cell.interval = timeSelect.value;
+          saveCells();
+          mountChart(chartEl, cell.symbol, cell.interval);
+        });
+
+        const expandBtn = article.querySelector(".expand-btn");
+        if (expandBtn) expandBtn.addEventListener("click", () => {
+          focusCard(article.classList.contains("is-focused") ? null : article);
+        });
+
+        mountChart(chartEl, cell.symbol, cell.interval);
+      });
+
+      if (showWatchlist) {
+        const watchlistCard = document.createElement("article");
+        watchlistCard.className = "card watchlist-card";
+        watchlistCard.innerHTML = `
+          <div class="watchlist-head">Watchlist · Daily %</div>
+          <div class="watchlist-mount"></div>
+        `;
+        container.appendChild(watchlistCard);
+        mountWatchlist(watchlistCard.querySelector(".watchlist-mount"));
+      }
+    }
+
+    // Enlarge one chart, or pass null to go back to the grid
+    function focusCard(card) {
+      container.classList.toggle("focused", Boolean(card));
+      container.querySelectorAll(".card").forEach(c => {
+        const on = c === card;
+        c.classList.toggle("is-focused", on);
+        const btn = c.querySelector(".expand-btn");
+        if (!btn) return;
+        btn.textContent = on ? "✕" : "⤢";
+        btn.title = on ? "Back to all charts (Esc)" : "Enlarge this chart";
+        btn.setAttribute("aria-label", btn.title);
+      });
+    }
+
+    const fxCurrencies = ["USD", "EUR", "JPY", "GBP", "CHF", "AUD", "CAD", "NZD"];
+
+    function mountPanelWidget(mountId, scriptName, config) {
+      const el = document.getElementById(mountId);
+      el.innerHTML = `<div class="tradingview-widget-container__widget"></div>`;
+      const script = document.createElement("script");
+      script.type = "text/javascript";
+      script.src = `https://s3.tradingview.com/external-embedding/${scriptName}`;
+      script.async = true;
+      script.textContent = JSON.stringify(config);
+      el.appendChild(script);
+    }
+
+    function mountSidePanels() {
+      mountPanelWidget("panel-heatmap", "embed-widget-forex-heat-map.js", {
+        width: "100%",
+        height: "100%",
+        currencies: fxCurrencies,
+        isTransparent: true,
+        colorTheme: currentTheme,
+        locale: "en"
+      });
+
+      mountPanelWidget("panel-crossrates", "embed-widget-forex-cross-rates.js", {
+        width: "100%",
+        height: "100%",
+        currencies: fxCurrencies,
+        isTransparent: true,
+        colorTheme: currentTheme,
+        locale: "en"
+      });
+
+      mountPanelWidget("panel-events", "embed-widget-events.js", {
+        width: "100%",
+        height: "100%",
+        colorTheme: currentTheme,
+        isTransparent: true,
+        locale: "en",
+        importanceFilter: "-1,0,1",
+        currencyFilter: fxCurrencies.join(",")
+      });
+    }
+
+    const panelsToggle = document.getElementById("panels-toggle");
+    const sidePanels = document.getElementById("side-panels");
+    let panelsOpen = false;
+    let panelsMounted = false;
+    function setPanels(open) {
+      panelsOpen = open;
+      save({ panels: open });
+      sidePanels.classList.toggle("open", panelsOpen);
+      panelsToggle.classList.toggle("active", panelsOpen);
+      if (panelsOpen && !panelsMounted) {
+        panelsMounted = true;
+        mountSidePanels();
+      }
+    }
+    panelsToggle.addEventListener("click", () => setPanels(!panelsOpen));
+    document.getElementById("panels-close").addEventListener("click", () => setPanels(false));
+
+    // Trading setup — two fixed charts, same indicators on both:
+    // 50 EMA and 200 EMA
+    const setupStudies = [
+      { id: "MAExp@tv-basicstudies", inputs: { length: 50 }, overrides: { "Plot.color": "#fbbf24" } },
+      { id: "MAExp@tv-basicstudies", inputs: { length: 200 }, overrides: { "Plot.color": "#38bdf8" } }
+    ];
+
+    const setupCharts = [
+      { label: "1H", interval: "60" },
+      { label: "15m", interval: "15" }
+    ];
+
+    const setupView = document.getElementById("setup-view");
+    const setupAssetSelect = document.getElementById("setup-asset");
+    let setupAsset = assetOptions.some(a => a.symbol === saved.setupAsset) ? saved.setupAsset : "FOREXCOM:XAUUSD";
+
+    function mountSetupChart(el, symbol, interval, studies) {
+      if (!chartsAvailable(el)) return;
+      const containerId = "tv-setup-" + Math.random().toString(36).slice(2) + "-" + Date.now();
+      el.innerHTML = `<div class="tradingview-widget-container"><div id="${containerId}"></div></div>`;
+
+      new TradingView.widget({
+        autosize: true,
+        symbol: symbol,
+        interval: interval,
+        timezone: "Etc/UTC",
+        theme: THEME_COLORS[currentTheme].tv,
+        style: "1",
+        locale: "en",
+        enable_publishing: false,
+        allow_symbol_change: false,
+        hide_legend: true,
+        hide_side_toolbar: true,
+        hide_top_toolbar: true,
+        backgroundColor: THEME_COLORS[currentTheme].chartBg,
+        gridColor: "rgba(0,0,0,0)",
+        container_id: containerId,
+        studies: studies,
+        overrides: {
+          "paneProperties.vertGridProperties.color": "rgba(0,0,0,0)",
+          "paneProperties.horzGridProperties.color": "rgba(0,0,0,0)",
+          "mainSeriesProperties.candleStyle.upColor": "#089981",
+          "mainSeriesProperties.candleStyle.downColor": "#f23645",
+          "mainSeriesProperties.candleStyle.borderUpColor": "#089981",
+          "mainSeriesProperties.candleStyle.borderDownColor": "#f23645",
+          "mainSeriesProperties.candleStyle.wickUpColor": "#089981",
+          "mainSeriesProperties.candleStyle.wickDownColor": "#f23645"
+        }
+      });
+    }
+
+    function renderSetup() {
+      const asset = assetMeta(setupAsset);
+      setupCharts.forEach((c, i) => {
+        document.getElementById(`setup-head-${i}`).innerHTML = `${asset.label} · ${c.label} <span class="ema-key">EMA 50 and EMA 200 (the smoother line)</span>`;
+        mountSetupChart(document.getElementById(`setup-chart-${i}`), setupAsset, c.interval, setupStudies);
+      });
+    }
+
+    function openSetup() {
+      setupView.classList.add("open");
+      renderSetup();
+    }
+
+    function closeSetup() {
+      setupView.classList.remove("open");
+    }
+
+    setupAssetSelect.innerHTML = assetOptions.map(a => `<option value="${a.symbol}">${a.icon} ${a.label}</option>`).join("");
+    setupAssetSelect.value = setupAsset;
+    setupAssetSelect.addEventListener("change", () => {
+      setupAsset = setupAssetSelect.value;
+      save({ setupAsset });
+      renderSetup();
+    });
+
+    document.getElementById("setup-open").addEventListener("click", openSetup);
+    document.getElementById("setup-close").addEventListener("click", closeSetup);
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        if (setupView.classList.contains("open")) closeSetup();
+        else focusCard(null);
+        return;
+      }
+      // Leave browser shortcuts and the dropdowns' own keys alone
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      if (e.target.closest && e.target.closest("select, input, textarea")) return;
+      if (setupView.classList.contains("open")) return;
+
+      const layout = layouts.find(l => String(l.total) === e.key);
+      if (layout) {
+        if (layout !== activeLayout) showScreen(layout, 0);
+        return;
+      }
+      const buttons = {
+        ArrowLeft: "pager-prev", ArrowRight: "pager-next",
+        s: "setup-open", p: "panels-toggle", t: "theme-toggle", f: "fullscreen-toggle"
+      };
+      const id = buttons[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+      if (id) document.getElementById(id).click();
+    });
+
+    const utcClock = document.getElementById("utc-clock");
+    const localClock = document.getElementById("local-clock");
+
+    // Usual session hours in each city's own time, so daylight saving is handled
+    const sessions = [
+      { label: "Sydney", zone: "Australia/Sydney", from: 7, to: 16 },
+      { label: "Tokyo", zone: "Asia/Tokyo", from: 9, to: 18 },
+      { label: "London", zone: "Europe/London", from: 8, to: 17 },
+      { label: "New York", zone: "America/New_York", from: 8, to: 17 }
+    ].map(s => {
+      const el = document.createElement("span");
+      el.className = "session";
+      el.textContent = s.label;
+      document.getElementById("sessions").appendChild(el);
+      const format = new Intl.DateTimeFormat("en-US", { timeZone: s.zone, weekday: "short", hour: "numeric", hourCycle: "h23" });
+      return { ...s, el, format };
+    });
+
+    function isSessionOpen(session, date) {
+      const parts = Object.fromEntries(session.format.formatToParts(date).map(p => [p.type, p.value]));
+      const hour = Number(parts.hour);
+      return parts.weekday !== "Sat" && parts.weekday !== "Sun" && hour >= session.from && hour < session.to;
+    }
+
+    function tickClock() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      utcClock.textContent = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`;
+      localClock.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())} local`;
+      sessions.forEach(s => {
+        const open = isSessionOpen(s, d);
+        s.el.classList.toggle("open", open);
+        s.el.setAttribute("aria-label", `${s.label} ${open ? "open" : "closed"}`);
+      });
+    }
+    tickClock();
+    setInterval(tickClock, 1000);
+
+    const themeToggle = document.getElementById("theme-toggle");
+    function showThemeName() {
+      themeToggle.textContent = currentTheme === "dark" ? "🌙 Dark" : "☀️ Light";
+    }
+    showThemeName();
+
+    function setTheme(theme) {
+      currentTheme = theme;
+      save({ theme });
+      document.documentElement.setAttribute("data-theme", theme);
+      showThemeName();
+
+      // Rebuild every currently-mounted TradingView widget so it actually
+      // re-themes — the widgets can't change theme without being recreated
+      renderCharts();
+      if (panelsMounted) mountSidePanels();
+      if (setupView.classList.contains("open")) renderSetup();
+    }
+    themeToggle.addEventListener("click", () => setTheme(currentTheme === "dark" ? "light" : "dark"));
+
+    // Browser Fullscreen API — hides the tab/address/bookmarks bar in most
+    // browsers. It can't touch the OS dock/taskbar or a browser's own
+    // extension sidebar; those are controlled outside the page.
+    const fullscreenToggle = document.getElementById("fullscreen-toggle");
+    fullscreenToggle.hidden = !document.fullscreenEnabled; // iPhones don't support it
+    fullscreenToggle.addEventListener("click", () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen();
+      }
+    });
+    document.addEventListener("fullscreenchange", () => {
+      fullscreenToggle.textContent = document.fullscreenElement ? "⛶ Exit Fullscreen" : "⛶ Fullscreen";
+    });
+
+    buildCells(activeLayout, currentPage);
+    renderLayoutBar();
+    renderTimebar();
+    renderPager();
+    renderCharts();
+    if (saved.panels && !isPhone) setPanels(true);
+  </script>
+
+</body>
+
+</html>
